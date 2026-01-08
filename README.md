@@ -80,3 +80,58 @@ When dealing with messaging and asynchronous systems, shit happens! Consider in 
 
 - Exercise inspired on https://github.com/tpierrain/CQRS/
 - Explanation of CQRS by Microsoft [https://docs.microsoft.com/en-us/previous-versions/msp-n-p/jj591573(v=pandp.10)](https://docs.microsoft.com/en-us/previous-versions/msp-n-p/jj591573(v=pandp.10))
+
+## Architecture & Design
+
+The system follows the CQRS pattern to ensure scalability and separation of concerns:
+- **Command Side**: Receives telemetry via REST, persists to PostgreSQL, and broadcasts events via Kafka.
+- **Query Side**: Asynchronous Kafka consumers process events to update a materialized view (projection) in Redis.
+- **API**: Queries are served directly from Redis for sub-millisecond response times.
+
+### Sequence Diagram
+You can find the detailed flow of messages and data interactions in the following directory:
+`docs/diagrams/sequence-diagram.puml` (or `.png`)
+
+## Tech Stack
+- **Java 21** & **Spring Boot 3.4.1**
+- **Apache Kafka** (Message Broker)
+- **Redis** (State Projection Store)
+- **PostgreSQL** (Historical Data)
+- **Testcontainers** (Infrastructure for Integration Tests)
+- **SpringDoc OpenAPI** (Documentation)
+---
+
+## 🚀 Getting Started
+
+### 1. Infrastructure (Docker)
+The project includes a `docker-compose.yml` to spin up the required environment (Kafka, Zookeeper, Postgres, Redis).
+```bash
+docker-compose -f local/docker-compose.yaml up -d
+```
+### 2. Running the Application
+```bash
+mvn spring-boot:run
+```
+### 3. Testing
+We use a combination of Unit Tests and Integration Tests (IT) using Testcontainers to ensure real-world environment parity.
+
+| Objective | Command |
+| --- | --- |
+| **Run All Tests (Unit + IT)** | `mvn clean verify` |
+| **Unit Tests Only (Fast)** | `mvn test` |
+| **Integration Tests Only** | `mvn verify -DskipTests=false -Dsurefire.skip=true` |
+| **Specific IT Class** | `mvn verify -Dit.test=TelemetryConsumerIT` |
+
+### 4. API Documentation & OpenAPI
+Swagger UI
+When the application is running, you can explore the API interactively: http://localhost:8082/swagger-ui.html
+
+OpenAPI Specification Generation
+The project is configured to generate an openapi.yaml file automatically during the integration testing phase. with OpenApiGeneratorTest
+
+### 5. Project Structure
+domain: Core business logic and port definitions (Entities, Services, Repository Ports).
+
+application: Use cases (Command and Query handlers).
+
+infrastructure: Technical implementation (Adapters for Kafka, Redis, JPA, and REST Controllers).

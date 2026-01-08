@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant C as Cliente (Curl/Postman)
+    participant API as Telemetry Controller (REST)
+    participant CH as RecordTelemetryCommandHandler
+    participant DB as PostgreSQL (History Table)
+    participant K as Kafka (Event Bus)
+    participant W as TelemetryEventHandler (Worker)
+    participant R as Redis (Projection Store)
+
+    Note over C, K: FASE 1: ESCRITURA (COMMAND)
+    C->>API: POST /telemetry (JSON)
+    API->>CH: handle(RecordTelemetryCommand)
+    CH->>DB: save(TelemetryEntity)
+    CH->>K: publish(TelemetryRecordedEvent)
+    CH-->>API: void
+    API-->>C: 202ACCEPTED
+
+    Note over K, R: FASE 2: PROYECCIÓN (EVENT HANDLER)
+    K->>W: Listen(TelemetryRecordedEvent)
+    W->>R: Get Current Projection for Device
+    Note over W: Logic: If (event.date > stored.date)
+    W->>R: Set Latest Status (Key: DeviceID)
+
+    Note over C, R: FASE 3: CONSULTA (QUERY)
+    C->>API: GET /devices/latest
+    API->>R: Fetch all keys/values
+    R-->>API: List<DeviceStatus>
+    API-->>C: 200 OK (JSON)

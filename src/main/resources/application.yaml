@@ -1,7 +1,10 @@
 server:
-  port: 8080
+  port: 8082
 
 spring:
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false # ISO-8601 "yyyy-MM-ddTHH:mm:ss"
   datasource:
     url: jdbc:postgresql://localhost:5432/telemetry_db
     username: postgres
@@ -19,17 +22,22 @@ spring:
 
   kafka:
     bootstrap-servers: localhost:9092
-
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-
     consumer:
       group-id: telemetry-consumer-group
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.trusted.packages: "*"
+
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
 
 logging:
   level:

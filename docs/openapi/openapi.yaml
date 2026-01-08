@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+- url: http://localhost
+  description: Generated server url
+tags:
+- name: Telemetry
+  description: Telemetry reception
+paths:
+  /api/v1/telemetry:
+    post:
+      tags:
+      - Telemetry
+      summary: Record telemetry
+      description: "Receives information from a device, persist and generates an event"
+      operationId: record
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordTelemetryDto"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Invalid
+  /api/v1/telemetry/devices/{deviceId}/status:
+    get:
+      tags:
+      - Telemetry
+      summary: Get latest device status
+      description: Retrieves the most recent telemetry data for a specific device
+        from the projection store (Redis)
+      operationId: getLatestStatus
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "404":
+          description: Device status not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DeviceStatusResponse"
+        "200":
+          description: Success
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DeviceStatusResponse"
+components:
+  schemas:
+    RecordTelemetryDto:
+      type: object
+      properties:
+        deviceId:
+          type: integer
+          format: int64
+          example: 1
+        measurement:
+          type: number
+          format: double
+          example: 25.5
+        date:
+          type: string
+          format: date-time
+          example: 2025-01-31T13:00:00
+      required:
+      - date
+      - deviceId
+      - measurement
+    DeviceStatusResponse:
+      type: object
+      properties:
+        deviceId:
+          type: integer
+          format: int64
+          description: Unique identifier of the device
+          example: 202
+        lastTemperature:
+          type: number
+          format: double
+          description: Last recorded measurement (temperature)
+          example: 22.5
+        lastUpdate:
+          type: string
+          format: date-time
+          description: Timestamp of the last update
+          example: 2025-01-31T10:00:00
